@@ -2,7 +2,8 @@
 import { ELEMENT_HANJA, ELEMENT_KO, STEM_ELEMENT, type Element } from "../saju/constants";
 import type { Cutoff } from "../cognition/questions";
 import type { AxisVector } from "../cognition/scoring";
-import { arrToVec, type PublicProfile } from "./sharecode";
+import { arrToVec, encodeProfile, type PublicProfile } from "./sharecode";
+import { decodeTeam } from "./teamcode";
 import { computeSynergy, evenness } from "./synergy";
 import { archetypeHeadline, ELEMENT_FUNCTION } from "./report";
 
@@ -237,14 +238,19 @@ export function analyzeTeam(profiles: PublicProfile[]): TeamResult {
   };
 }
 
-/** 팀 링크: #team=코드1,코드2,... (해시라 서버로 전송되지 않음) */
-export const encodeTeamHash = (codes: string[]) => `team=${codes.join(",")}`;
+/** 팀 한 줄 진단 */
+export function teamOneLiner(t: TeamResult): string {
+  if (t.risks.length === 0) return "역할과 기질이 고르게 분산된 균형형 팀";
+  if (t.slots.slice(0, 4).some((s) => s.weak)) return "핵심 역할에 빈칸이 있는 팀 — 분업 재설계가 우선";
+  if (t.risks.some((r) => r.includes("과부하"))) return "특정 멤버에게 하중이 몰린 단일 장애점 구조";
+  return "역할은 갖춰졌고 소통 프로토콜 정비가 남은 팀";
+}
+
+/**
+ * 텍스트에서 개인 코드(SAS1-)와 팀 코드(SAT1-)를 모두 찾아 개인 코드 목록으로 펼친다.
+ * 코드 단독, /s/·/t/ 링크, #code=·#team= 링크를 모두 허용.
+ */
 export function parseCodes(text: string): string[] {
-  return text
-    .split(/[\s,]+/)
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .map((t) => t.replace(/^.*[#&?]code=/, "").replace(/^.*\/s\//, "").replace(/^.*team=/, ""))
-    .flatMap((t) => t.split(","))
-    .filter((t) => t.startsWith("SAS1-"));
+  const tokens = text.match(/SA[ST]1-[A-Za-z0-9_-]+/g) ?? [];
+  return tokens.flatMap((t) => (t.startsWith("SAT1-") ? (decodeTeam(t) ?? []).map(encodeProfile) : [t]));
 }

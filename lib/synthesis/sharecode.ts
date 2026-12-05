@@ -34,7 +34,9 @@ const b64u = {
 };
 
 export function encodeProfile(p: PublicProfile): string {
-  return "SAS1-" + b64u.enc(JSON.stringify(p));
+  // 같은 프로필은 항상 같은 코드가 되도록 키 순서를 고정 (중복 판별에 문자열 비교를 쓰기 때문)
+  const canonical: PublicProfile = { v: 1, n: p.n, ds: p.ds, db: p.db, el: p.el, y: p.y, hw: p.hw, sw: p.sw, k: p.k };
+  return "SAS1-" + b64u.enc(JSON.stringify(canonical));
 }
 
 export function decodeProfile(code: string): PublicProfile | null {

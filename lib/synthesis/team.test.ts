@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 import { runScan } from "../scan";
 import { decodeProfile } from "./sharecode";
 import { analyzeTeam, parseCodes, ROLES, TEAM_MAX } from "./team";
+import { decodeTeam, encodeTeam } from "./teamcode";
+import { encodeProfile } from "./sharecode";
 
 const mk = (nickname: string, year: number, answers: number[], gender: "M" | "F" = "M") =>
   decodeProfile(
@@ -45,7 +47,24 @@ test("10명 팀도 빠르게 배정", () => {
   expect(new Set(t.slots.map((s) => s.owner!.idx)).size).toBe(ROLES.length);
 });
 
+test("팀 코드: 10명 왕복, 길이, 손상 입력 거부", () => {
+  const people = Array.from({ length: 10 }, (_, i) => mk(`팀원${i}번`, 1980 + i * 2, Array.from({ length: 12 }, (_, q) => (q + i) % 4)));
+  const code = encodeTeam(people);
+  expect(code.length).toBeLessThan(500);
+  expect(decodeTeam(code)).toEqual(people);
+  expect(decodeTeam("https://x.y/t/" + code)?.length).toBe(10);
+  expect(decodeTeam(code.slice(0, -4))).toBeNull();
+  expect(decodeTeam("SAT1-AAAA")).toBeNull();
+  expect(decodeTeam("garbage")).toBeNull();
+  // 긴 이름은 글자 단위로 잘림
+  const long = { ...A, n: "가".repeat(40) };
+  expect(decodeTeam(encodeTeam([long]))![0].n).toBe("가".repeat(20));
+});
+
 test("코드 파싱: 줄바꿈·쉼표·링크 혼합", () => {
   const codes = parseCodes(`SAS1-aaa\nhttps://x.y/s/SAS1-bbb, https://x.y/synergy#code=SAS1-ccc  잡음\nhttps://x.y/team#team=SAS1-ddd,SAS1-eee`);
   expect(codes).toEqual(["SAS1-aaa", "SAS1-bbb", "SAS1-ccc", "SAS1-ddd", "SAS1-eee"]);
+  // 팀 링크는 개인 코드로 펼쳐짐
+  const team = encodeTeam([A, B, C]);
+  expect(parseCodes(`https://x.y/t/${team}`)).toEqual([A, B, C].map(encodeProfile));
 });
