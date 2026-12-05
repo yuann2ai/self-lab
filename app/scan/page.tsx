@@ -1,15 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { QUESTIONS } from "@/lib/cognition/questions";
 import { PLACES } from "@/lib/places";
 import { saveScan } from "@/lib/storage";
 import type { SolarCorrection, ZiHourMode } from "@/lib/saju/pillars";
+import { lunarToSolar, LunarDateError } from "@/lib/saju/lunar";
 
 interface BirthForm {
   nickname: string;
-  date: string;
+  calendar: "solar" | "lunar";
+  date: string; // 양력 YYYY-MM-DD
+  lunarYear: string;
+  lunarMonth: string;
+  lunarDay: string;
+  lunarLeap: boolean;
   time: string;
   hourUnknown: boolean;
   gender: "M" | "F";
@@ -18,13 +24,16 @@ interface BirthForm {
   ziHourMode: ZiHourMode;
 }
 
+const LUNAR_MIN = 1901;
+const LUNAR_MAX = 2049; // KASI 만세력으로 검증된 범위
+
 const field = "w-full rounded-lg border border-line bg-panel-2 px-3 py-2.5 outline-none focus:border-accent";
 
 export default function ScanPage() {
   const router = useRouter();
   const [step, setStep] = useState(0); // 0: 하드웨어 입력, 1..12: 문항
   const [form, setForm] = useState<BirthForm>({
-    nickname: "", date: "", time: "", hourUnknown: false, gender: "M", placeId: "seoul",
+    nickname: "", calendar: "solar", date: "", lunarYear: "", lunarMonth: "1", lunarDay: "1", lunarLeap: false, time: "", hourUnknown: false, gender: "M", placeId: "seoul",
     correction: "apparent", ziHourMode: "split",
   });
   const [answers, setAnswers] = useState<number[]>([]);
@@ -32,10 +41,34 @@ export default function ScanPage() {
 
   const set = <K extends keyof BirthForm>(k: K, v: BirthForm[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  // 음력 입력 → 양력 변환 미리보기
+  const lunarResult = useMemo(() => {
+    if (form.calendar !== "lunar" || !form.lunarYear) return null;
+    const y = Number(form.lunarYear);
+    if (!Number.isInteger(y) || y < LUNAR_MIN || y > LUNAR_MAX) return { error: `음력은 ${LUNAR_MIN}~${LUNAR_MAX}년만 지원합니다.` };
+    try {
+      return { solar: lunarToSolar(y, Number(form.lunarMonth), Number(form.lunarDay), form.lunarLeap) };
+    } catch (e) {
+      return { error: e instanceof LunarDateError ? e.message : "변환할 수 없는 날짜입니다." };
+    }
+  }, [form.calendar, form.lunarYear, form.lunarMonth, form.lunarDay, form.lunarLeap]);
+
+  /** 양력 [연, 월, 일] — 음력 입력이면 변환 결과 */
+  const solarYmd = (): [number, number, number] | null => {
+    if (form.calendar === "lunar") {
+      const s = lunarResult && "solar" in lunarResult ? lunarResult.solar : null;
+      return s ? [s.year, s.month, s.day] : null;
+    }
+    return form.date ? (form.date.split("-").map(Number) as [number, number, number]) : null;
+  };
+
   function startQuestions() {
-    if (!form.date) return setError("생년월일을 입력해 주세요.");
+    if (form.calendar === "lunar") {
+      if (!form.lunarYear) return setError("음력 생년을 입력해 주세요.");
+      if (!lunarResult || "error" in lunarResult) return setError(lunarResult?.error ?? "음력 날짜를 확인해 주세요.");
+    } else if (!form.date) return setError("생년월일을 입력해 주세요.");
     if (!form.hourUnknown && !form.time) return setError("출생 시각을 입력하거나 '시간 모름'을 선택해 주세요.");
-    const y = Number(form.date.slice(0, 4));
+    const y = solarYmd()![0];
     if (y < 1900 || y > 2100) return setError("1900~2100년 사이만 지원합니다.");
     setError("");
     setStep(1);
@@ -50,7 +83,7 @@ export default function ScanPage() {
   }
 
   function finish(all: number[]) {
-    const [year, month, day] = form.date.split("-").map(Number);
+    const [year, month, day] = solarYmd()!;
     const [hour, minute] = form.hourUnknown ? [12, 0] : form.time.split(":").map(Number);
     const place = PLACES.find((p) => p.id === form.placeId) ?? PLACES[0];
     saveScan({
@@ -61,6 +94,9 @@ export default function ScanPage() {
         hourUnknown: form.hourUnknown, correction: form.correction, ziHourMode: form.ziHourMode,
       },
       answers: all,
+      ...(form.calendar === "lunar"
+        ? { lunar: { year: Number(form.lunarYear), month: Number(form.lunarMonth), day: Number(form.lunarDay), leap: form.lunarLeap } }
+        : {}),
       createdAt: new Date().toISOString(),
     });
     router.push("/report");
@@ -93,10 +129,46 @@ export default function ScanPage() {
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium">생년월일 (양력)</span>
-              <input type="date" className={field} min="1900-01-01" max="2100-12-31" value={form.date} onChange={(e) => set("date", e.target.value)} />
-            </label>
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-sm font-medium">생년월일</span>
+                <div className="flex overflow-hidden rounded-md border border-line text-xs">
+                  {(["solar", "lunar"] as const).map((c) => (
+                    <button key={c} type="button" onClick={() => set("calendar", c)}
+                      className={`px-2.5 py-1 ${form.calendar === c ? "bg-accent text-bg font-bold" : "bg-panel-2 text-muted"}`}>
+                      {c === "solar" ? "양력" : "음력"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {form.calendar === "solar" ? (
+                <input type="date" className={field} min="1900-01-01" max="2100-12-31" value={form.date} onChange={(e) => set("date", e.target.value)} />
+              ) : (
+                <>
+                  <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-2">
+                    <input inputMode="numeric" className={field} placeholder="연도" maxLength={4} aria-label="음력 연도"
+                      value={form.lunarYear} onChange={(e) => set("lunarYear", e.target.value.replace(/\D/g, ""))} />
+                    <select className={field} aria-label="음력 월" value={form.lunarMonth} onChange={(e) => set("lunarMonth", e.target.value)}>
+                      {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1}월</option>)}
+                    </select>
+                    <select className={field} aria-label="음력 일" value={form.lunarDay} onChange={(e) => set("lunarDay", e.target.value)}>
+                      {Array.from({ length: 30 }, (_, i) => <option key={i} value={i + 1}>{i + 1}일</option>)}
+                    </select>
+                  </div>
+                  <label className="mt-2 flex items-center gap-2 text-sm text-muted">
+                    <input type="checkbox" checked={form.lunarLeap} onChange={(e) => set("lunarLeap", e.target.checked)} />
+                    윤달
+                  </label>
+                  {lunarResult && (
+                    <p className={`mt-1.5 text-xs ${"error" in lunarResult ? "text-danger" : "text-accent"}`}>
+                      {"error" in lunarResult
+                        ? lunarResult.error
+                        : `→ 양력 ${lunarResult.solar.year}년 ${lunarResult.solar.month}월 ${lunarResult.solar.day}일`}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">출생 시각</span>
               <input type="time" className={field} disabled={form.hourUnknown} value={form.time} onChange={(e) => set("time", e.target.value)} />

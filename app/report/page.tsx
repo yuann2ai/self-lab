@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { runScan, type ScanInput, type ScanResult } from "@/lib/scan";
 import { clearPendingPartner, clearScan, usePendingPartner, useStoredScanRaw } from "@/lib/storage";
 import { decodeProfile } from "@/lib/synthesis/sharecode";
+import { solarToLunar } from "@/lib/saju/lunar";
+import { PLACES } from "@/lib/places";
 import { AXES, CUTOFF_META } from "@/lib/cognition/questions";
 import { BRANCHES_HANJA, ELEMENT_HANJA, ELEMENT_KO, STEMS_HANJA, pillarName } from "@/lib/saju/constants";
 import { ELEMENT_FUNCTION } from "@/lib/synthesis/report";
@@ -59,6 +61,7 @@ function Report({ r }: { r: ScanResult }) {
         {/* 하드웨어 */}
         <div className="lg:col-span-3">
           <Section kicker="LAYER 1 · HARDWARE" title="원국 스펙">
+            <BirthLine input={r.input} />
             <PillarGrid chart={chart} hw={hw} />
             <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <Stat k="일간 세력" v={`${hw.strength.label} ${Math.round(hw.strength.score * 100)}%`} />
@@ -214,6 +217,27 @@ function PendingInvite({ myCode }: { myCode: string }) {
         <button onClick={clearPendingPartner} className="rounded-lg border border-line px-3 py-2 text-muted">닫기</button>
       </div>
     </div>
+  );
+}
+
+function BirthLine({ input }: { input: ScanInput }) {
+  const b = input.birth;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  let lunar = input.lunar;
+  if (!lunar) {
+    try {
+      lunar = solarToLunar(b.year, b.month, b.day);
+    } catch {}
+  }
+  const place = PLACES.find((p) => p.longitude === b.longitude && p.timeZone === b.timeZone)?.name;
+  const solar = `양력 ${b.year}.${pad(b.month)}.${pad(b.day)}`;
+  const lunarText = lunar ? `음력 ${lunar.year}.${pad(lunar.month)}.${pad(lunar.day)}${lunar.leap ? " (윤달)" : ""}` : null;
+  return (
+    <p className="mb-4 font-mono text-xs text-muted">
+      {input.lunar ? <>{lunarText} 입력 → {solar}</> : <>{solar}{lunarText && ` · ${lunarText}`}</>}
+      {" · "}{b.hourUnknown ? "시간 모름" : `${pad(b.hour)}:${pad(b.minute)}`}
+      {place && ` · ${place}`}
+    </p>
   );
 }
 

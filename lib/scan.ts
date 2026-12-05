@@ -6,10 +6,19 @@ import { crossValidate, predictAxesFromHardware, type AxisGap } from "./synthesi
 import { buildReport, type Report } from "./synthesis/report";
 import { encodeProfile, vecToArr } from "./synthesis/sharecode";
 
+export interface LunarBirthDate {
+  year: number;
+  month: number;
+  day: number;
+  leap: boolean;
+}
+
 export interface ScanInput {
   nickname: string;
-  birth: BirthInput;
+  birth: BirthInput; // 항상 양력(변환 후)
   answers: number[];
+  /** 음력으로 입력한 경우 원래 입력값 (표시용) */
+  lunar?: LunarBirthDate;
 }
 
 export interface ScanResult {
