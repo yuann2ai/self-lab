@@ -22,6 +22,7 @@ npm test         # 만세력 엔진 + 파이프라인 테스트
 | `lib/synthesis/crossmap.ts` | 원국 → "기본값" 벡터, 기본값 vs 구동값 갭 분석 |
 | `lib/synthesis/report.ts` | 규칙 기반 리포트 (아키타입, 병목, 패치, 커리어, 파트너) |
 | `lib/synthesis/synergy.ts` | 2인 상호보완율 (오행 40%, 역할 40%, 관계 신호 20%) |
+| `lib/synthesis/team.ts` | 3~10인 팀 토폴로지: 역할 최적 배정, 쌍별 시너지, 팀 리스크, 다음 영입 스펙 |
 | `lib/synthesis/sharecode.ts` | 공유 코드: 생년월일 없이 파생 지표만 담음 |
 | `app/api/narrate` | 선택 기능: OpenAI 호환 게이트웨이로 AI 코멘트 생성 |
 | `app/s/[code]` | 시너지 초대 페이지 + 동적 OG 이미지 (공유 링크는 `/s/<코드>`) |
@@ -45,4 +46,4 @@ npm test         # 만세력 엔진 + 파이프라인 테스트
 
 ## 아직 안 한 것
 
-- 3~10인 팀 토폴로지 분석, 결제, 서버 저장 및 짧은 공유 링크
+- 결제, 서버 저장 및 짧은 공유 링크, 팀 분석 결과의 OG 카드

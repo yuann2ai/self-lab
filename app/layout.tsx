@@ -31,9 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               SELF/ARCH
             </Link>
             <div className="flex items-center gap-1 text-sm text-muted">
-              <Link href="/scan" className="rounded-md px-3 py-1.5 hover:bg-panel-2 hover:text-text">스캔</Link>
-              <Link href="/report" className="rounded-md px-3 py-1.5 hover:bg-panel-2 hover:text-text">리포트</Link>
-              <Link href="/synergy" className="rounded-md px-3 py-1.5 hover:bg-panel-2 hover:text-text">시너지</Link>
+              <Link href="/scan" className="rounded-md px-2 py-1.5 hover:bg-panel-2 hover:text-text sm:px-3">스캔</Link>
+              <Link href="/report" className="rounded-md px-2 py-1.5 hover:bg-panel-2 hover:text-text sm:px-3">리포트</Link>
+              <Link href="/synergy" className="rounded-md px-2 py-1.5 hover:bg-panel-2 hover:text-text sm:px-3">시너지</Link>
+              <Link href="/team" className="rounded-md px-2 py-1.5 hover:bg-panel-2 hover:text-text sm:px-3">팀</Link>
             </div>
           </nav>
         </header>

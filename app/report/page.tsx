@@ -280,6 +280,7 @@ function ShareBox({ code }: { code: string }) {
         <button onClick={() => copy(link, "link")} className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-bg">{copied === "link" ? "복사됨 ✓" : "공유 링크 복사"}</button>
         <button onClick={() => copy(code, "code")} className="rounded-lg border border-line px-4 py-2 text-sm">{copied === "code" ? "복사됨 ✓" : "코드만 복사"}</button>
         <Link href="/synergy" className="rounded-lg border border-line px-4 py-2 text-sm">상대 코드 입력하기 →</Link>
+        <Link href="/team" className="rounded-lg border border-line px-4 py-2 text-sm">팀 분석하기 →</Link>
       </div>
     </Section>
   );
