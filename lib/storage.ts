@@ -51,3 +51,31 @@ export function useHash(): string | undefined {
     () => undefined,
   );
 }
+
+// ── 초대 링크로 들어온 상대 코드: 스캔을 마친 뒤 시너지 화면에서 자동 매칭 ──
+const PENDING_KEY = "sas:pending:v1";
+export function savePendingPartner(code: string) {
+  try {
+    localStorage.setItem(PENDING_KEY, code);
+  } catch {}
+  emit();
+}
+export function clearPendingPartner() {
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {}
+  emit();
+}
+export function usePendingPartner(): string | null | undefined {
+  return useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        return localStorage.getItem(PENDING_KEY);
+      } catch {
+        return null;
+      }
+    },
+    () => undefined,
+  );
+}

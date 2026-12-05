@@ -6,9 +6,18 @@ import "./globals.css";
 const noto = Noto_Sans_KR({ variable: "--font-noto", subsets: ["latin"], weight: ["400", "500", "700", "900"] });
 const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"] });
 
+const siteUrl =
+  process.env.SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
+const description = "타고난 하드웨어(명리 원국)와 지금 구동 중인 OS(인지·행동 패턴)를 교차 검증하는 자기 설계 리포트";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "자아 아키텍처 스캐너",
-  description: "타고난 하드웨어(명리 원국)와 지금 구동 중인 OS(인지·행동 패턴)를 교차 검증하는 자기 설계 리포트",
+  description,
+  openGraph: { title: "자아 아키텍처 스캐너", description, type: "website", siteName: "자아 아키텍처 스캐너", locale: "ko_KR" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

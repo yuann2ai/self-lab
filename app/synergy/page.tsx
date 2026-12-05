@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { runScan, type ScanInput } from "@/lib/scan";
-import { useHash, useStoredScanRaw } from "@/lib/storage";
+import { useHash, usePendingPartner, useStoredScanRaw } from "@/lib/storage";
 import { decodeProfile, type PublicProfile } from "@/lib/synthesis/sharecode";
 import { computeSynergy } from "@/lib/synthesis/synergy";
 import { ELEMENT_HANJA, ELEMENT_KO, STEMS_HANJA, BRANCHES_HANJA } from "@/lib/saju/constants";
@@ -21,7 +21,11 @@ export default function SynergyPage() {
       return "";
     }
   }, [raw]);
-  const sharedCode = useMemo(() => (hash ? (decodeProfile(hash) ? hash.replace(/^.*code=/, "") : "") : ""), [hash]);
+  const pending = usePendingPartner();
+  const sharedCode = useMemo(() => {
+    if (hash && decodeProfile(hash)) return hash.replace(/^.*code=/, "");
+    return pending && pending !== myCode && decodeProfile(pending) ? pending : "";
+  }, [hash, pending, myCode]);
 
   const [aEdit, setAEdit] = useState<string | null>(null);
   const [bEdit, setBEdit] = useState<string | null>(null);
@@ -66,7 +70,7 @@ function CodeInput({ label, value, onChange, ok, hint }: { label: string; value:
         <span className="font-bold">{label}</span>
         {value && <span className={`text-xs ${ok ? "text-ok" : "text-danger"}`}>{ok ? (decodeProfile(value)?.n || "") + " ✓" : "유효하지 않은 코드"}</span>}
       </div>
-      <textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} placeholder="SAS1-…"
+      <textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} placeholder="SAS1-… 또는 공유 링크"
         className="w-full resize-none rounded-lg border border-line bg-panel-2 p-2.5 font-mono text-xs outline-none focus:border-accent" />
       <p className="mt-1 text-xs text-muted">{hint}</p>
     </label>

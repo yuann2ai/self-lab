@@ -24,6 +24,7 @@ test("전체 파이프라인 + 공유코드 왕복 + 시너지", () => {
   expect(s.roles).toHaveLength(4);
   expect(decodeProfile("garbage")).toBeNull();
   expect(decodeProfile("https://x.y/synergy#code=" + r.shareCode)?.n).toBe("건축가");
+  expect(decodeProfile("https://x.y/s/" + r.shareCode)?.n).toBe("건축가");
 });
 
 test("모든 축 점수 0..100", () => {

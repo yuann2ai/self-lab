@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { runScan, type ScanInput, type ScanResult } from "@/lib/scan";
-import { clearScan, useStoredScanRaw } from "@/lib/storage";
+import { clearPendingPartner, clearScan, usePendingPartner, useStoredScanRaw } from "@/lib/storage";
+import { decodeProfile } from "@/lib/synthesis/sharecode";
 import { AXES, CUTOFF_META } from "@/lib/cognition/questions";
 import { BRANCHES_HANJA, ELEMENT_HANJA, ELEMENT_KO, STEMS_HANJA, pillarName } from "@/lib/saju/constants";
 import { ELEMENT_FUNCTION } from "@/lib/synthesis/report";
@@ -40,6 +41,7 @@ function Report({ r }: { r: ScanResult }) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-10">
+      <PendingInvite myCode={r.shareCode} />
       {/* 헤더 */}
       <header className="relative overflow-hidden rounded-2xl border border-line bg-panel p-6 sm:p-9">
         <div className="grid-bg pointer-events-none absolute inset-0" />
@@ -200,6 +202,21 @@ function Report({ r }: { r: ScanResult }) {
   );
 }
 
+function PendingInvite({ myCode }: { myCode: string }) {
+  const pending = usePendingPartner();
+  const partner = pending ? decodeProfile(pending) : null;
+  if (!pending || !partner || pending === myCode) return null;
+  return (
+    <div className="no-print flex flex-col gap-3 rounded-xl border border-accent/50 bg-accent/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <span><b>{partner.n || "상대"}</b>님의 시너지 초대가 기다리고 있어요.</span>
+      <div className="flex gap-2">
+        <Link href={`/synergy#code=${pending}`} className="rounded-lg bg-accent px-4 py-2 font-bold text-bg">시너지 결과 보기 →</Link>
+        <button onClick={clearPendingPartner} className="rounded-lg border border-line px-3 py-2 text-muted">닫기</button>
+      </div>
+    </div>
+  );
+}
+
 function Stat({ k, v, color }: { k: string; v: string; color?: string }) {
   return (
     <div className="rounded-lg border border-line bg-panel-2 p-2.5">
@@ -220,7 +237,7 @@ function Legend({ color, label, dashed }: { color: string; label: string; dashed
 
 function ShareBox({ code }: { code: string }) {
   const [copied, setCopied] = useState<string | null>(null);
-  const link = typeof window !== "undefined" ? `${window.location.origin}/synergy#code=${code}` : "";
+  const link = typeof window !== "undefined" ? `${window.location.origin}/s/${code}` : "";
   const copy = async (text: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -232,7 +249,7 @@ function ShareBox({ code }: { code: string }) {
     <Section kicker="DUAL SCAN" title="시너지 링크 공유">
       <p className="text-sm text-muted">
         이 코드에는 <b className="text-text">생년월일시가 들어가지 않습니다.</b> 일주·오행 개수·인지 점수 같은 파생 지표만 담겨 있어요.
-        상대가 링크를 열고 자기 스캔을 마치면 두 사람의 상호보완율이 계산됩니다.
+        상대가 링크를 열고 자기 스캔을 마치면 두 사람의 상호보완율이 계산됩니다. 카카오톡·슬랙 등에 붙여넣으면 미리보기 카드가 표시됩니다.
       </p>
       <div className="mt-4 break-all rounded-lg border border-line bg-bg/60 p-3 font-mono text-xs text-muted">{code}</div>
       <div className="no-print mt-3 flex flex-wrap gap-2">

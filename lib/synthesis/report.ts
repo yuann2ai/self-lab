@@ -25,6 +25,20 @@ const ARCHETYPE: Record<Axis, string> = {
   social: "인터페이스 커넥터",
 };
 
+/** 가장 많은 오행 상위 2개(0개인 오행 제외) */
+export function topElementsOf(counts: number[]): Element[] {
+  const order = ([0, 1, 2, 3, 4] as Element[]).sort((x, y) => counts[y] - counts[x]);
+  return order.filter((e) => counts[e] > 0).slice(0, 2);
+}
+
+/** 한 줄 아키텍처 정의. 공유 코드의 파생 지표만으로도 계산 가능(OG 이미지에서 재사용) */
+export function archetypeHeadline(counts: number[], a: Record<Axis, number>): string {
+  const ranked = (Object.keys(a) as Axis[]).filter((k) => k !== "leap").sort((x, y) => a[y] - a[x]);
+  let archAxis: Axis = ranked[0];
+  if (archAxis === "abstraction" && a.leap >= 70) archAxis = "leap";
+  return `${ELEMENT_ADJ[topElementsOf(counts)[0]]} 엔진의 ${ARCHETYPE[archAxis]}`;
+}
+
 export interface Bottleneck {
   title: string;
   detail: string;
@@ -49,15 +63,12 @@ export interface Report {
 
 export function buildReport(hw: HardwareProfile, sw: SoftwareProfile, gaps: AxisGap[]): Report {
   const a = sw.axes;
-  const order = ([0, 1, 2, 3, 4] as Element[]).sort((x, y) => hw.elementCounts[y] - hw.elementCounts[x]);
-  const topElements = order.filter((e) => hw.elementCounts[e] > 0).slice(0, 2);
+  const topElements = topElementsOf(hw.elementCounts);
   const elemLabel = topElements.map((e) => ELEMENT_KO[e]).join("·");
 
   // 아키타입: leap 은 abstraction 과 함께 높을 때만 대표 축이 됨
   const ranked = (Object.keys(a) as Axis[]).filter((k) => k !== "leap").sort((x, y) => a[y] - a[x]);
-  let archAxis: Axis = ranked[0];
-  if (archAxis === "abstraction" && a.leap >= 70) archAxis = "leap";
-  const headline = `${ELEMENT_ADJ[topElements[0]]} 엔진의 ${ARCHETYPE[archAxis]}`;
+  const headline = archetypeHeadline(hw.elementCounts, a);
   const subline = `${STEMS_KO[hw.dayStem]}${ELEMENT_KO[hw.dayElement]}(${STEMS_HANJA[hw.dayStem]}) 일간 · ${elemLabel} 중심 원국 — '${DAY_MASTER_IMAGE[hw.dayStem]}' 하드웨어에서 ${josa(AXIS_META[ranked[0]].label, "을/를")} 주력으로 구동 중`;
 
   // ── 병목 ─────────────────────────

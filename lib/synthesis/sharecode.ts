@@ -39,7 +39,7 @@ export function encodeProfile(p: PublicProfile): string {
 
 export function decodeProfile(code: string): PublicProfile | null {
   try {
-    const trimmed = code.trim().replace(/^.*[#&?]code=/, "");
+    const trimmed = decodeURIComponent(code.trim()).replace(/^.*[#&?]code=/, "").replace(/^.*\/s\//, "").replace(/[/?#].*$/, "");
     if (!trimmed.startsWith("SAS1-")) return null;
     const p = JSON.parse(b64u.dec(trimmed.slice(5))) as PublicProfile;
     const okArr = (a: unknown, n: number) => Array.isArray(a) && a.length === n && a.every((x) => typeof x === "number");
