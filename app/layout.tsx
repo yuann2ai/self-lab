@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Noto_Sans_KR } from "next/font/google";
 import Link from "next/link";
+import Script from "next/script";
 import "./globals.css";
 
 const noto = Noto_Sans_KR({ variable: "--font-noto", subsets: ["latin"], weight: ["400", "500", "700", "900"] });
@@ -44,6 +45,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <br />
           입력한 생년월일시는 이 브라우저에만 저장되며 서버로 전송되지 않습니다.
         </footer>
+        {/* ya100 시작 페이지로 돌아가는 링크 (ya100-lab docs/MODULE-GUIDE.md) */}
+        <Script src="https://ya100.shop/_shared/home.js" strategy="afterInteractive" />
       </body>
     </html>
   );
