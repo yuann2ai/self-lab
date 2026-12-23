@@ -44,3 +44,24 @@ test("조사 처리", async () => {
   expect(josa("안정형", "과/와")).toBe("안정형과");
   expect(josa("수", "이/가")).toBe("수가");
 });
+
+test("제목과 병목 경고가 모순되지 않는다", () => {
+  const run = (answers: number[]) => runScan({ nickname: "x", birth, answers }).report;
+  // 프로덕션에서 발견된 사례: 마감 35점인데 '피니셔'로 표시됐음
+  const found = run(Array.from({ length: 12 }, (_, i) => (i + 1) % 4));
+  expect(found.headline).toContain("결론 직행형 커뮤니케이터");
+  expect(found.subline).toContain("소통 비약도를 주력으로");
+
+  const conflicts = [["피니셔", "80% 이후 흥미 급락"], ["런처", "착수 지연"], ["커넥터", "외부 인터페이스 저전력"]];
+  const types = new Set<string>();
+  let seed = 7;
+  const rand4 = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) >> 16) & 3;
+  for (let i = 0; i < 1500; i++) {
+    const r = run(QUESTIONS.map(rand4));
+    types.add(r.headline.split("엔진의 ")[1]);
+    const titles = r.bottlenecks.map((b) => b.title);
+    for (const [type, warning] of conflicts) if (r.headline.includes(type)) expect(titles).not.toContain(warning);
+  }
+  expect(types).toContain("상황 적응형 제너럴리스트");
+  expect(types.size).toBe(7);
+});

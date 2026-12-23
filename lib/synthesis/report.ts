@@ -31,12 +31,24 @@ export function topElementsOf(counts: number[]): Element[] {
   return order.filter((e) => counts[e] > 0).slice(0, 2);
 }
 
+/** 이 점수 미만인 축은 강점으로 내세우지 않는다(병목 경고의 기준값들보다 높아야 제목과 경고가 모순되지 않음) */
+const PRIMARY_MIN = 50;
+
+/**
+ * 대표 축. leap 은 추상화와 함께 높거나, 나머지 축이 모두 낮은데 혼자 높을 때만 대표가 된다.
+ * 뚜렷한 축이 없으면 null.
+ */
+function primaryAxis(a: Record<Axis, number>): { top: Axis; arch: Axis } | null {
+  const top = (Object.keys(a) as Axis[]).filter((k) => k !== "leap").sort((x, y) => a[y] - a[x])[0];
+  if (a[top] >= PRIMARY_MIN) return { top, arch: top === "abstraction" && a.leap >= 70 ? "leap" : top };
+  return a.leap >= 65 ? { top: "leap", arch: "leap" } : null;
+}
+
 /** 한 줄 아키텍처 정의. 공유 코드의 파생 지표만으로도 계산 가능(OG 이미지에서 재사용) */
 export function archetypeHeadline(counts: number[], a: Record<Axis, number>): string {
-  const ranked = (Object.keys(a) as Axis[]).filter((k) => k !== "leap").sort((x, y) => a[y] - a[x]);
-  let archAxis: Axis = ranked[0];
-  if (archAxis === "abstraction" && a.leap >= 70) archAxis = "leap";
-  return `${ELEMENT_ADJ[topElementsOf(counts)[0]]} 엔진의 ${ARCHETYPE[archAxis]}`;
+  const primary = primaryAxis(a);
+  const type = !primary ? "상황 적응형 제너럴리스트" : primary.top === "leap" ? "결론 직행형 커뮤니케이터" : ARCHETYPE[primary.arch];
+  return `${ELEMENT_ADJ[topElementsOf(counts)[0]]} 엔진의 ${type}`;
 }
 
 export interface Bottleneck {
@@ -66,10 +78,10 @@ export function buildReport(hw: HardwareProfile, sw: SoftwareProfile, gaps: Axis
   const topElements = topElementsOf(hw.elementCounts);
   const elemLabel = topElements.map((e) => ELEMENT_KO[e]).join("·");
 
-  // 아키타입: leap 은 abstraction 과 함께 높을 때만 대표 축이 됨
-  const ranked = (Object.keys(a) as Axis[]).filter((k) => k !== "leap").sort((x, y) => a[y] - a[x]);
+  const primary = primaryAxis(a);
+  const drive = primary ? `${josa(AXIS_META[primary.top].label, "을/를")} 주력으로 구동 중` : "뚜렷한 주력 축 없이 상황에 맞춰 구동 중";
   const headline = archetypeHeadline(hw.elementCounts, a);
-  const subline = `${STEMS_KO[hw.dayStem]}${ELEMENT_KO[hw.dayElement]}(${STEMS_HANJA[hw.dayStem]}) 일간 · ${elemLabel} 중심 원국 — '${DAY_MASTER_IMAGE[hw.dayStem]}' 하드웨어에서 ${josa(AXIS_META[ranked[0]].label, "을/를")} 주력으로 구동 중`;
+  const subline = `${STEMS_KO[hw.dayStem]}${ELEMENT_KO[hw.dayElement]}(${STEMS_HANJA[hw.dayStem]}) 일간 · ${elemLabel} 중심 원국 — '${DAY_MASTER_IMAGE[hw.dayStem]}' 하드웨어에서 ${drive}`;
 
   // ── 병목 ─────────────────────────
   const bottlenecks: Bottleneck[] = [];
